@@ -55,24 +55,24 @@ test.describe('Playground navigation (no network)', () => {
   });
 
   test('shows the themes variation by default', async ({ page }) => {
-    await expect(page.locator('h2')).toHaveText('Theme Variations');
-    await expect(page.locator('main p')).toContainText('Test light and dark themes');
+    await expect(page.locator('h2')).toHaveText('theme');
+    await expect(page.locator('main p').first()).toContainText('Sets the color scheme of the embedded tweet.');
   });
 
   test('navigates between all variations and updates the URL hash', async ({ page }) => {
     const variations = [
-      { name: 'Alignment', hash: '#alignment', title: 'Alignment Variations' },
-      { name: 'Width', hash: '#width', title: 'Width Variations' },
-      { name: 'Cards', hash: '#cards', title: 'Cards Variations' },
-      { name: 'Conversation', hash: '#conversation', title: 'Conversation Variations' },
-      { name: 'Languages', hash: '#languages', title: 'Language Variations' },
-      { name: 'Dnt', hash: '#dnt', title: 'DNT Variations' },
-      { name: 'TweetId', hash: '#tweetId', title: 'Tweet ID Variations' },
-      { name: 'Slots', hash: '#slots', title: 'Slot Variations' },
-      { name: 'Callbacks', hash: '#callbacks', title: 'Callback Variations' },
-      { name: 'Errors', hash: '#errors', title: 'Error Handling' },
-      { name: 'Combined', hash: '#combined', title: 'Combined Variations' },
-      { name: 'Themes', hash: '#themes', title: 'Theme Variations' }
+      { name: 'Alignment', hash: '#alignment', title: 'align' },
+      { name: 'Width', hash: '#width', title: 'width' },
+      { name: 'Cards', hash: '#cards', title: 'cards' },
+      { name: 'Conversation', hash: '#conversation', title: 'conversation' },
+      { name: 'Languages', hash: '#languages', title: 'lang' },
+      { name: 'Dnt', hash: '#dnt', title: 'dnt' },
+      { name: 'TweetId', hash: '#tweetId', title: 'tweet-id' },
+      { name: 'Slots', hash: '#slots', title: 'Slots' },
+      { name: 'Callbacks', hash: '#callbacks', title: 'Events' },
+      { name: 'Errors', hash: '#errors', title: 'Error handling' },
+      { name: 'Combined', hash: '#combined', title: 'Combined props' },
+      { name: 'Themes', hash: '#themes', title: 'theme' }
     ];
 
     for (const variation of variations) {
@@ -84,65 +84,66 @@ test.describe('Playground navigation (no network)', () => {
     }
   });
 
-  test('displays each variation card with the configured props', async ({ page }) => {
-    const variations: Record<string, Array<{ name: string; props: string }>> = {
+  test('displays each variation card with a copyable Vue snippet', async ({ page }) => {
+    const defaultTweetUrl = 'https://x.com/vuejs/status/1753678159067881809';
+    const variations: Record<string, Array<{ name: string; expected: string[] }>> = {
       themes: [
-        { name: 'Light Theme', props: '{"theme":"light"}' },
-        { name: 'Dark Theme', props: '{"theme":"dark"}' },
-        { name: 'System Theme', props: '{"theme":"system"}' },
+        { name: 'Light Theme', expected: [`tweet-url="${defaultTweetUrl}"`, 'theme="light"'] },
+        { name: 'Dark Theme', expected: [`tweet-url="${defaultTweetUrl}"`, 'theme="dark"'] },
+        { name: 'System Theme', expected: [`tweet-url="${defaultTweetUrl}"`, 'theme="system"'] },
       ],
       alignment: [
-        { name: 'Left Aligned', props: '{"align":"left"}' },
-        { name: 'Center Aligned', props: '{"align":"center"}' },
-        { name: 'Right Aligned', props: '{"align":"right"}' },
-        { name: 'No Alignment (undefined)', props: 'Default props' },
+        { name: 'Left Aligned', expected: [`tweet-url="${defaultTweetUrl}"`, 'align="left"', ':width="300"'] },
+        { name: 'Center Aligned', expected: [`tweet-url="${defaultTweetUrl}"`, 'align="center"', ':width="300"'] },
+        { name: 'Right Aligned', expected: [`tweet-url="${defaultTweetUrl}"`, 'align="right"', ':width="300"'] },
+        { name: 'No Alignment (undefined)', expected: [`tweet-url="${defaultTweetUrl}"`, ':width="300"'] },
       ],
       width: [
-        { name: 'Auto Width', props: '{"width":"auto"}' },
-        { name: 'Minimum Width (250px)', props: '{"width":250}' },
-        { name: 'Medium Width (400px)', props: '{"width":400}' },
-        { name: 'Maximum Width (550px)', props: '{"width":550}' },
+        { name: 'Auto Width', expected: [`tweet-url="${defaultTweetUrl}"`, 'width="auto"'] },
+        { name: 'Minimum Width (250px)', expected: [`tweet-url="${defaultTweetUrl}"`, ':width="250"'] },
+        { name: 'Medium Width (400px)', expected: [`tweet-url="${defaultTweetUrl}"`, ':width="400"'] },
+        { name: 'Maximum Width (550px)', expected: [`tweet-url="${defaultTweetUrl}"`, ':width="550"'] },
       ],
       cards: [
-        { name: 'Cards Visible', props: '{"cards":"visible"' },
-        { name: 'Cards Hidden', props: '{"cards":"hidden"' },
+        { name: 'Cards Visible', expected: ['cards="visible"', 'tweet-url="https://x.com/TheBabylonBee/status/1945287318044025338"'] },
+        { name: 'Cards Hidden', expected: ['cards="hidden"', 'tweet-url="https://x.com/TheBabylonBee/status/1945287318044025338"'] },
       ],
       conversation: [
-        { name: 'Show All Conversations', props: '{"conversation":"all"}' },
-        { name: 'Hide Conversations', props: '{"conversation":"none"}' },
+        { name: 'Show All Conversations', expected: [`tweet-url="${defaultTweetUrl}"`, 'conversation="all"'] },
+        { name: 'Hide Conversations', expected: [`tweet-url="${defaultTweetUrl}"`, 'conversation="none"'] },
       ],
       languages: [
-        { name: 'English', props: '{"lang":"en"}' },
-        { name: 'Spanish', props: '{"lang":"es"}' },
+        { name: 'English', expected: [`tweet-url="${defaultTweetUrl}"`, 'lang="en"'] },
+        { name: 'Spanish', expected: [`tweet-url="${defaultTweetUrl}"`, 'lang="es"'] },
       ],
       dnt: [
-        { name: 'DNT Enabled', props: '{"dnt":true}' },
+        { name: 'DNT Enabled', expected: [`tweet-url="${defaultTweetUrl}"`, ':dnt="true"'] },
       ],
       tweetId: [
-        { name: 'Vue.js Tweet by ID', props: '{"tweetId":"1753678159067881809"}' },
-        { name: 'BabylonBee Tweet by ID', props: '{"tweetId":"1945287318044025338"}' },
-        { name: 'Tweet ID with Theme', props: '{"tweetId":"1753678159067881809","theme":"dark"}' },
-        { name: 'Tweet ID with Alignment', props: '{"tweetId":"1945287318044025338","align":"center"}' },
+        { name: 'Vue.js Tweet by ID', expected: ['tweet-id="1753678159067881809"'] },
+        { name: 'BabylonBee Tweet by ID', expected: ['tweet-id="1945287318044025338"'] },
+        { name: 'Tweet ID with Theme', expected: ['tweet-id="1753678159067881809"', 'theme="dark"'] },
+        { name: 'Tweet ID with Alignment', expected: ['tweet-id="1945287318044025338"', 'align="center"'] },
       ],
       slots: [
-        { name: 'Custom Loading Slot', props: 'Default props' },
-        { name: 'Custom Error Slot (use invalid URL)', props: '{"tweetUrl":"https://invalid-url"}' },
+        { name: 'Custom Loading Slot', expected: ['<script setup lang="ts">', 'const tweetRef =', 'ref="tweetRef"', '<template #loading>', '<template #error="{ error }">', 'tweetRef?.reload()'] },
+        { name: 'Custom Error Slot (use invalid URL)', expected: ['<script setup lang="ts">', 'const tweetRef =', 'ref="tweetRef"', 'tweet-url="https://invalid-url"', '<template #error="{ error }">'] },
       ],
       callbacks: [
-        { name: 'Success Callback', props: 'Default props' },
-        { name: 'Error Callback (invalid URL)', props: '{"tweetUrl":"https://invalid-url"}' },
+        { name: 'Success Callback', expected: ['<script setup lang="ts">', 'function onTweetLoaded', 'function onTweetError', `tweet-url="${defaultTweetUrl}"`, '@tweet-load-success="onTweetLoaded"', '@tweet-load-error="onTweetError"'] },
+        { name: 'Error Callback (invalid URL)', expected: ['<script setup lang="ts">', 'const tweetRef =', 'function onTweetLoaded', 'function onTweetError', 'tweet-url="https://invalid-url"', '@tweet-load-success="onTweetLoaded"', '@tweet-load-error="onTweetError"', '<template #error="{ error }">'] },
       ],
       errors: [
-        { name: 'Invalid URL', props: '{"tweetUrl":"https://invalid-url"}' },
-        { name: 'Both ID and URL', props: '{"tweetId":"1753678159067881809","tweetUrl":"https://x.com/vuejs/status/1753678159067881809"}' },
-        { name: 'Non-numeric ID', props: '{"tweetId":"not-a-number"}' },
-        { name: 'URL with Query String', props: '{"tweetUrl":"https://x.com/vuejs/status/1753678159067881809?s=20&t=abc123"}' },
+        { name: 'Invalid URL', expected: ['<script setup lang="ts">', 'const tweetRef =', 'function onTweetError', 'tweet-url="https://invalid-url"', '@tweet-load-error="onTweetError"', '<template #error="{ error }">'] },
+        { name: 'Both ID and URL', expected: ['<script setup lang="ts">', 'const tweetRef =', 'function onTweetError', 'tweet-id="1753678159067881809"', `tweet-url="${defaultTweetUrl}"`, '<template #error="{ error }">'] },
+        { name: 'Non-numeric ID', expected: ['<script setup lang="ts">', 'const tweetRef =', 'function onTweetError', 'tweet-id="not-a-number"', '<template #error="{ error }">'] },
+        { name: 'URL with Query String', expected: ['<script setup lang="ts">', 'const tweetRef =', 'function onTweetError', `tweet-url="${defaultTweetUrl}?s=20&t=abc123"`, '<template #error="{ error }">'] },
       ],
       combined: [
-        { name: 'Dark Theme + Right Aligned + 400px', props: '{"theme":"dark","align":"right","width":400}' },
-        { name: 'Light Theme + Center + Hidden Cards', props: '{"theme":"light","align":"center","cards":"hidden"}' },
-        { name: 'Dark + No Conversation + Spanish', props: '{"theme":"dark","conversation":"none","lang":"es"}' },
-        { name: 'Tweet ID + All Options Combined', props: '{"tweetId":"1753678159067881809","theme":"dark","align":"center","width":450,"cards":"visible","conversation":"all","lang":"en"}' },
+        { name: 'Dark Theme + Right Aligned + 400px', expected: ['theme="dark"', 'align="right"', ':width="400"'] },
+        { name: 'Light Theme + Center + Hidden Cards', expected: ['theme="light"', 'align="center"', 'cards="hidden"'] },
+        { name: 'Dark + No Conversation + Spanish', expected: ['theme="dark"', 'conversation="none"', 'lang="es"'] },
+        { name: 'Tweet ID + All Options Combined', expected: ['tweet-id="1753678159067881809"', 'theme="dark"', 'align="center"', ':width="450"', 'cards="visible"', 'conversation="all"', 'lang="en"'] },
       ],
     };
 
@@ -150,8 +151,17 @@ test.describe('Playground navigation (no network)', () => {
       await page.goto(`/#${hash}`);
 
       for (let i = 0; i < cards.length; i++) {
-        await expect(page.locator('h3').nth(i)).toHaveText(cards[i].name);
-        await expect(page.locator('.test-props').nth(i)).toContainText(cards[i].props);
+        const item = page.locator('.test-item').nth(i);
+        await expect(item.locator('h3')).toHaveText(cards[i].name);
+        await expect(item.locator('.copy-button')).toBeVisible();
+
+        const snippet = item.locator('.code-snippet');
+        await expect(snippet).toContainText('<VueTweet');
+        for (const fragment of cards[i].expected) {
+          await expect(snippet).toContainText(fragment);
+        }
+
+        expect(await snippet.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       }
     }
   });
@@ -207,6 +217,104 @@ test.describe('Loading and script-failure states (no network)', () => {
 
     const item = card(page, 'Custom Loading Slot');
     await expect(item.locator('.custom-error')).toContainText('Failed to load the Twitter widgets script.');
+  });
+
+  test('reload() retries after a script failure and recovers when the script becomes available', async ({ page }) => {
+    await blockTwitterNetwork(page);
+    await page.goto('/#slots');
+
+    const item = card(page, 'Custom Loading Slot');
+    await expect(item.locator('.custom-error')).toContainText('Failed to load the Twitter widgets script.');
+
+    let markScriptRequested!: () => void;
+    const scriptRequested = new Promise<void>((resolve) => {
+      markScriptRequested = resolve;
+    });
+    let fulfillScript!: () => void;
+    const scriptGate = new Promise<void>((resolve) => {
+      fulfillScript = resolve;
+    });
+
+    await page.route('**/widgets.js*', async (route) => {
+      markScriptRequested();
+      await scriptGate;
+      await route.fulfill({
+        contentType: 'application/javascript',
+        body: `
+          window.twttr = {
+            ready: () => Promise.resolve({
+              widgets: {
+                createTweet: (_id, container) => {
+                  const el = document.createElement('div');
+                  el.className = 'mock-tweet';
+                  el.textContent = 'Mock tweet';
+                  container.appendChild(el);
+                  return Promise.resolve(el);
+                }
+              }
+            })
+          };
+        `,
+      });
+    });
+
+    await item.locator('.retry-button').click();
+    await expect(item.locator('.custom-error')).toBeHidden();
+    await expect(item.locator('.custom-loading')).toBeVisible();
+
+    await scriptRequested;
+    fulfillScript();
+
+    await expect(item.locator('.mock-tweet')).toBeVisible();
+    await expect(item.locator('.custom-loading')).toBeHidden();
+  });
+
+  test('reload() recovers after a script-load timeout', async ({ page }) => {
+    await page.clock.install();
+    await blockTwitterNetwork(page);
+
+    let attempts = 0;
+    await page.route('**/widgets.js*', async (route) => {
+      attempts++;
+      if (attempts === 1) {
+        // Hold the first request open so it times out
+        return;
+      }
+
+      expect(route.request().url()).toContain('?retry=1');
+      await route.fulfill({
+        contentType: 'application/javascript',
+        body: `
+          window.twttr = {
+            ready: () => Promise.resolve({
+              widgets: {
+                createTweet: (_id, container) => {
+                  const el = document.createElement('div');
+                  el.className = 'mock-tweet';
+                  el.textContent = 'Mock tweet';
+                  container.appendChild(el);
+                  return Promise.resolve(el);
+                }
+              }
+            })
+          };
+        `,
+      });
+    });
+
+    await page.goto('/#slots', { waitUntil: 'domcontentloaded' });
+
+    const item = card(page, 'Custom Loading Slot');
+    await expect(item.locator('.custom-loading')).toBeVisible();
+
+    await page.clock.fastForward(30_100);
+    await expect(item.locator('.custom-error')).toContainText('Failed to load the Twitter widgets script.');
+
+    await item.locator('.retry-button').click();
+
+    await expect(item.locator('.mock-tweet')).toBeVisible();
+    await expect(item.locator('.custom-loading')).toBeHidden();
+    expect(attempts).toBe(2);
   });
 });
 

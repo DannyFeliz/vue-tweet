@@ -1,8 +1,14 @@
 <template>
-  <slot v-if="hasError" name="error" />
+  <slot v-if="lastError" name="error" :error="lastError" />
   <slot v-else-if="isLoading" name="loading" />
   <div ref="tweetContainerRef" v-bind="$attrs" />
 </template>
+
+<script lang="ts">
+// Incremented only when a script load times out so a retry uses a distinct URL
+// and isn't coalesced by the browser onto the still-pending request.
+let scriptTimeoutRetries = 0
+</script>
 
 <script lang="ts" setup>
 import {
@@ -85,7 +91,15 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['tweet-load-success', 'tweet-load-error'])
+const emit = defineEmits<{
+  'tweet-load-success': [twitterWidgetElement: HTMLDivElement]
+  'tweet-load-error': [error: Error]
+}>()
+
+defineSlots<{
+  loading?: () => unknown
+  error?: (props: { error: Error }) => unknown
+}>()
 
 const TWITTER_SCRIPT_URL = 'https://platform.twitter.com/widgets.js'
 const SCRIPT_LOAD_TIMEOUT_MS = 30000
@@ -93,9 +107,10 @@ const SCRIPT_POLL_INTERVAL_MS = 100
 const TWEET_URL_REGEX = /^(?:https?:\/\/)?(?:www\.)?(?:twitter|x)\.com\/.+?\/status(?:es)?\/(\d+)(?:[/?#]|$)/i
 
 const isLoading = ref(true)
-const hasError = ref(false)
+const lastError = ref<Error | null>(null)
 const tweetContainerRef = ref<HTMLDivElement>()
-const activeTimers: ReturnType<typeof setInterval>[] = []
+const activeTimers = new Set<ReturnType<typeof setInterval>>()
+let renderGeneration = 0
 
 // Created in onMounted so importing/rendering the component doesn't touch `window` (SSR-safe)
 let darkModeMediaQuery: MediaQueryList | undefined
@@ -136,9 +151,10 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  renderGeneration++
   stopListeningToSystemTheme()
   activeTimers.forEach(clearInterval)
-  activeTimers.length = 0
+  activeTimers.clear()
 })
 
 // Re-render when any prop changes
@@ -156,37 +172,58 @@ watch(() => props.theme, (newTheme, oldTheme) => {
 })
 
 function setError(error: Error): void {
-  hasError.value = true
+  if (tweetContainerRef.value) {
+    tweetContainerRef.value.innerHTML = ''
+  }
+  lastError.value = error
   isLoading.value = false
   emit('tweet-load-error', error)
 }
 
+defineExpose({
+  /** Re-run tweet rendering, e.g. from a "Retry" button in the error slot */
+  reload: () => renderTweet(),
+})
+
 function renderTweet(): void {
+  const generation = ++renderGeneration
   const params = getTweetParams()
   if (!params) {
     return
   }
 
+  isLoading.value = true
+  lastError.value = null
+
   loadTwitterScript()
-    .then(() => renderTweetContent(params))
-    .catch((error: Error) => {
-      console.error('Error loading Twitter widget:', error)
-      setError(error)
+    .then(() => {
+      if (generation !== renderGeneration) {
+        return
+      }
+      return renderTweetContent(params, generation)
+    })
+    .catch((error: unknown) => {
+      if (generation !== renderGeneration) {
+        return
+      }
+      const normalizedError = error instanceof Error ? error : new Error(String(error))
+      console.error('Error loading Twitter widget:', normalizedError)
+      setError(normalizedError)
     })
 }
 
-function renderTweetContent(params: { tweetId: string; tweetOptions: Record<string, unknown> }): Promise<void> {
-  isLoading.value = true
-  hasError.value = false
-
+function renderTweetContent(
+  params: { tweetId: string; tweetOptions: Record<string, unknown> },
+  generation: number
+): Promise<void> {
   if (!window.twttr) {
     return Promise.reject(new Error('Failed to load the Twitter widgets script.'))
   }
 
   return window.twttr.ready().then(({ widgets }) => {
     const container = tweetContainerRef.value
-    if (!container) {
-      // The component was unmounted while the script was loading
+    if (!container || generation !== renderGeneration) {
+      // The component was unmounted or a newer render started while the script was loading
       return
     }
 
@@ -199,15 +236,21 @@ function renderTweetContent(params: { tweetId: string; tweetOptions: Record<stri
         // Since we're mutating the DOM directly with the embed we need to tell Vue wait until the DOM update
         await nextTick()
 
+        if (generation !== renderGeneration) {
+          twitterWidgetElement?.remove()
+          return
+        }
+
         if (twitterWidgetElement) {
           emit('tweet-load-success', twitterWidgetElement)
         } else {
-          hasError.value = true
-          emit('tweet-load-error', new Error('Failed to load tweet.'))
+          setError(new Error('Failed to load tweet.'))
         }
       })
   }).finally(() => {
-    isLoading.value = false
+    if (generation === renderGeneration) {
+      isLoading.value = false
+    }
   })
 }
 
@@ -257,17 +300,33 @@ function loadTwitterScript(): Promise<void> {
 
   if (!window.___$twitterScriptLoading___) {
     window.___$twitterScriptLoading___ = true
+    let retired = false
 
     const script = document.createElement('script')
-    script.src = TWITTER_SCRIPT_URL
+    script.src = scriptTimeoutRetries > 0
+      ? `${TWITTER_SCRIPT_URL}?retry=${scriptTimeoutRetries}`
+      : TWITTER_SCRIPT_URL
     script.async = true
-    script.addEventListener('load', () => {
-      window.___$twitterScriptLoaded___ = true
+    const loadTimeout = setTimeout(() => {
+      retired = true
+      scriptTimeoutRetries++
       window.___$twitterScriptLoading___ = false
+      script.remove()
+    }, SCRIPT_LOAD_TIMEOUT_MS)
+    script.addEventListener('load', () => {
+      clearTimeout(loadTimeout)
+      window.___$twitterScriptLoaded___ = true
+      if (!retired) {
+        window.___$twitterScriptLoading___ = false
+      }
     }, false)
     script.addEventListener('error', () => {
-      // Reset so a later render can retry; the poll below reports the failure
-      window.___$twitterScriptLoading___ = false
+      clearTimeout(loadTimeout)
+      script.remove()
+      if (!retired) {
+        // Reset so a later render can retry; the poll below reports the failure
+        window.___$twitterScriptLoading___ = false
+      }
     }, false)
     document.body.appendChild(script)
   }
@@ -278,13 +337,15 @@ function loadTwitterScript(): Promise<void> {
     const waitInterval = setInterval(() => {
       if (window.twttr || window.___$twitterScriptLoaded___) {
         clearInterval(waitInterval)
+        activeTimers.delete(waitInterval)
         resolve()
       } else if (!window.___$twitterScriptLoading___ || Date.now() - startedAt >= SCRIPT_LOAD_TIMEOUT_MS) {
         clearInterval(waitInterval)
+        activeTimers.delete(waitInterval)
         reject(new Error('Failed to load the Twitter widgets script.'))
       }
     }, SCRIPT_POLL_INTERVAL_MS)
-    activeTimers.push(waitInterval)
+    activeTimers.add(waitInterval)
   })
 }
 </script>
