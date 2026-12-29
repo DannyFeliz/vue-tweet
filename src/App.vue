@@ -20,6 +20,13 @@ const currentHash = ref(window.location.hash.slice(1) || 'themes')
 const tweetStatuses = ref<Record<string, 'success' | 'error'>>({})
 const tweetErrors = ref<Record<string, Error>>({})
 
+type VueTweetInstance = InstanceType<typeof VueTweet>
+const tweetRefs: Record<string, VueTweetInstance | null> = {}
+
+function setTweetRef(name: string, el: unknown) {
+  tweetRefs[name] = el as VueTweetInstance | null
+}
+
 function onTweetLoadSuccess(testName: string, embedNode: HTMLDivElement) {
   tweetStatuses.value[testName] = 'success'
   console.log('onTweetLoadSuccess callback', testName, embedNode)
@@ -224,6 +231,7 @@ const navigationItems = computed(() => {
           
           <div class="tweet-container">
             <vue-tweet
+              :ref="(el) => setTweetRef(test.name, el)"
               :tweet-id="test.props.tweetId"
               :tweet-url="test.props.tweetUrl ?? (test.props.tweetId ? undefined : tweetUrl)"
               :theme="test.props.theme"
@@ -244,7 +252,8 @@ const navigationItems = computed(() => {
 
               <template #error="{ error }" v-if="test.hasCustomSlots">
                 <div class="custom-error">
-                  <span>❌ Custom Error Slot: {{ error?.message }}</span>
+                  <span>❌ Custom Error Slot: {{ error.message }}</span>
+                  <button type="button" class="retry-button" @click="tweetRefs[test.name]?.reload()">Retry</button>
                 </div>
               </template>
             </vue-tweet>
@@ -387,6 +396,17 @@ const navigationItems = computed(() => {
   background: #ffebee;
   border-radius: 4px;
   color: #c62828;
+}
+
+.retry-button {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 4px 10px;
+  border: 1px solid #c62828;
+  border-radius: 4px;
+  background: white;
+  color: #c62828;
+  cursor: pointer;
 }
 
 .callback-info {

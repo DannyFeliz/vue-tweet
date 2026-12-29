@@ -208,6 +208,56 @@ test.describe('Loading and script-failure states (no network)', () => {
     const item = card(page, 'Custom Loading Slot');
     await expect(item.locator('.custom-error')).toContainText('Failed to load the Twitter widgets script.');
   });
+
+  test('reload() retries after a script failure and recovers when the script becomes available', async ({ page }) => {
+    await blockTwitterNetwork(page);
+    await page.goto('/#slots');
+
+    const item = card(page, 'Custom Loading Slot');
+    await expect(item.locator('.custom-error')).toContainText('Failed to load the Twitter widgets script.');
+
+    let markScriptRequested!: () => void;
+    const scriptRequested = new Promise<void>((resolve) => {
+      markScriptRequested = resolve;
+    });
+    let fulfillScript!: () => void;
+    const scriptGate = new Promise<void>((resolve) => {
+      fulfillScript = resolve;
+    });
+
+    await page.route('**/widgets.js*', async (route) => {
+      markScriptRequested();
+      await scriptGate;
+      await route.fulfill({
+        contentType: 'application/javascript',
+        body: `
+          window.twttr = {
+            ready: () => Promise.resolve({
+              widgets: {
+                createTweet: (_id, container) => {
+                  const el = document.createElement('div');
+                  el.className = 'mock-tweet';
+                  el.textContent = 'Mock tweet';
+                  container.appendChild(el);
+                  return Promise.resolve(el);
+                }
+              }
+            })
+          };
+        `,
+      });
+    });
+
+    await item.locator('.retry-button').click();
+    await expect(item.locator('.custom-error')).toBeHidden();
+    await expect(item.locator('.custom-loading')).toBeVisible();
+
+    await scriptRequested;
+    fulfillScript();
+
+    await expect(item.locator('.mock-tweet')).toBeVisible();
+    await expect(item.locator('.custom-loading')).toBeHidden();
+  });
 });
 
 test.describe('Live Twitter embeds (network)', () => {
