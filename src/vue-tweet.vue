@@ -4,6 +4,12 @@
   <div ref="tweetContainerRef" v-bind="$attrs" />
 </template>
 
+<script lang="ts">
+// Incremented only when a script load times out so a retry uses a distinct URL
+// and isn't coalesced by the browser onto the still-pending request.
+let scriptTimeoutRetries = 0
+</script>
+
 <script lang="ts" setup>
 import {
   ref,
@@ -294,18 +300,33 @@ function loadTwitterScript(): Promise<void> {
 
   if (!window.___$twitterScriptLoading___) {
     window.___$twitterScriptLoading___ = true
+    let retired = false
 
     const script = document.createElement('script')
-    script.src = TWITTER_SCRIPT_URL
+    script.src = scriptTimeoutRetries > 0
+      ? `${TWITTER_SCRIPT_URL}?retry=${scriptTimeoutRetries}`
+      : TWITTER_SCRIPT_URL
     script.async = true
-    script.addEventListener('load', () => {
-      window.___$twitterScriptLoaded___ = true
-      window.___$twitterScriptLoading___ = false
-    }, false)
-    script.addEventListener('error', () => {
-      // Reset so a later render can retry; the poll below reports the failure
+    const loadTimeout = setTimeout(() => {
+      retired = true
+      scriptTimeoutRetries++
       window.___$twitterScriptLoading___ = false
       script.remove()
+    }, SCRIPT_LOAD_TIMEOUT_MS)
+    script.addEventListener('load', () => {
+      clearTimeout(loadTimeout)
+      window.___$twitterScriptLoaded___ = true
+      if (!retired) {
+        window.___$twitterScriptLoading___ = false
+      }
+    }, false)
+    script.addEventListener('error', () => {
+      clearTimeout(loadTimeout)
+      script.remove()
+      if (!retired) {
+        // Reset so a later render can retry; the poll below reports the failure
+        window.___$twitterScriptLoading___ = false
+      }
     }, false)
     document.body.appendChild(script)
   }

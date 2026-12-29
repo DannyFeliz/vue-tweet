@@ -34,4 +34,9 @@ jobs:
             echo "::warning::NPM_TOKEN secret is not configured; skipping npm publish."
             exit 0
           fi
-          npm publish --provenance --access public
+          VERSION=$(node -p "require('./package.json').version")
+          if [[ "$VERSION" == *-* ]]; then
+            npm publish --provenance --access public --tag next
+          else
+            npm publish --provenance --access public
+          fi

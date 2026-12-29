@@ -268,6 +268,54 @@ test.describe('Loading and script-failure states (no network)', () => {
     await expect(item.locator('.mock-tweet')).toBeVisible();
     await expect(item.locator('.custom-loading')).toBeHidden();
   });
+
+  test('reload() recovers after a script-load timeout', async ({ page }) => {
+    await page.clock.install();
+    await blockTwitterNetwork(page);
+
+    let attempts = 0;
+    await page.route('**/widgets.js*', async (route) => {
+      attempts++;
+      if (attempts === 1) {
+        // Hold the first request open so it times out
+        return;
+      }
+
+      expect(route.request().url()).toContain('?retry=1');
+      await route.fulfill({
+        contentType: 'application/javascript',
+        body: `
+          window.twttr = {
+            ready: () => Promise.resolve({
+              widgets: {
+                createTweet: (_id, container) => {
+                  const el = document.createElement('div');
+                  el.className = 'mock-tweet';
+                  el.textContent = 'Mock tweet';
+                  container.appendChild(el);
+                  return Promise.resolve(el);
+                }
+              }
+            })
+          };
+        `,
+      });
+    });
+
+    await page.goto('/#slots', { waitUntil: 'domcontentloaded' });
+
+    const item = card(page, 'Custom Loading Slot');
+    await expect(item.locator('.custom-loading')).toBeVisible();
+
+    await page.clock.fastForward(30_100);
+    await expect(item.locator('.custom-error')).toContainText('Failed to load the Twitter widgets script.');
+
+    await item.locator('.retry-button').click();
+
+    await expect(item.locator('.mock-tweet')).toBeVisible();
+    await expect(item.locator('.custom-loading')).toBeHidden();
+    expect(attempts).toBe(2);
+  });
 });
 
 test.describe('Live Twitter embeds (network)', () => {

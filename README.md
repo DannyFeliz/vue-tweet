@@ -2,11 +2,11 @@
 
 Vue 3 component that lets you embed tweets in your app by only providing the tweet ID.
 
-[<img src="https://img.shields.io/npm/dt/vue-tweet.svg">](https://www.npmjs.com/package/vue-tweet)
-[<img src="https://img.shields.io/npm/v/vue-tweet.svg">](https://www.npmjs.com/package/vue-tweet)
-[<img src="https://github.com/DannyFeliz/vue-tweet/actions/workflows/playwright.yml/badge.svg">](https://github.com/DannyFeliz/vue-tweet/actions/workflows/playwright.yml)
-[<img src="https://img.shields.io/bundlephobia/minzip/vue-tweet">](https://bundlephobia.com/package/vue-tweet)
-[<img src="https://img.shields.io/npm/l/vue-tweet.svg">](https://github.com/DannyFeliz/vue-tweet/blob/main/LICENSE)
+[<img src="https://img.shields.io/npm/dt/vue-tweet.svg" alt="npm downloads">](https://www.npmjs.com/package/vue-tweet)
+[<img src="https://img.shields.io/npm/v/vue-tweet.svg" alt="npm version">](https://www.npmjs.com/package/vue-tweet)
+[<img src="https://github.com/DannyFeliz/vue-tweet/actions/workflows/playwright.yml/badge.svg" alt="Playwright Tests">](https://github.com/DannyFeliz/vue-tweet/actions/workflows/playwright.yml)
+[<img src="https://img.shields.io/bundlephobia/minzip/vue-tweet" alt="minified + gzipped size">](https://bundlephobia.com/package/vue-tweet)
+[<img src="https://img.shields.io/npm/l/vue-tweet.svg" alt="MIT License">](https://github.com/DannyFeliz/vue-tweet/blob/main/LICENSE)
 
 ## Demo
 

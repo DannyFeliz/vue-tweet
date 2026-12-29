@@ -41,7 +41,7 @@ A hardening and modernization release. No breaking API changes — upgrading fro
 ### Internal
 
 - E2E suite rebuilt around a hybrid strategy: deterministic network-blocked tests plus a live smoke set that verifies rendered embeds (theme incl. `system`, lang, cards, width, conversation, dnt).
-- CI now type-checks and builds the library on every push.
+- CI now type-checks and builds the library on pushes and pull requests to main and master.
 - Toolchain: Vite 8, TypeScript 6, vue-tsc 3.3, vite-plugin-dts 5, oxlint 1.73, Playwright 1.61.
 - Removed a duplicate type-generation step from the publish flow.
 
