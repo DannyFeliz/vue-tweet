@@ -161,7 +161,7 @@ Slot for custom error state. It receives the `error` as a slot prop.
 ```vue
 <VueTweet tweet-id="20">
   <template #error="{ error }">
-    <span>Failed to load the tweet: {{ error?.message }}</span>
+    <span>Failed to load the tweet: {{ error.message }}</span>
   </template>
 </VueTweet>
 ```
@@ -174,16 +174,16 @@ Re-runs tweet rendering. Useful for a "Retry" button in the error slot:
 
 ```vue
 <script setup>
-import { useTemplateRef } from 'vue'
+import { ref } from 'vue'
 import VueTweet from 'vue-tweet'
 
-const tweetRef = useTemplateRef('tweet')
+const tweetRef = ref(null)
 </script>
 
 <template>
-  <VueTweet ref="tweet" tweet-id="1530240085807054848">
+  <VueTweet ref="tweetRef" tweet-id="1530240085807054848">
     <template #error="{ error }">
-      <p>{{ error?.message }}</p>
+      <p>{{ error.message }}</p>
       <button @click="tweetRef?.reload()">Retry</button>
     </template>
   </VueTweet>

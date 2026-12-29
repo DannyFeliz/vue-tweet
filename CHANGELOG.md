@@ -2,7 +2,23 @@
 
 All notable changes to this project are documented in this file.
 
-## [3.0.0] - 2026-07-13
+## [Unreleased]
+
+### Added
+
+- The `error` slot now receives the error as a typed slot prop: `<template #error="{ error }">`.
+- Exposed `reload()` method to re-run tweet rendering (e.g. from a "Retry" button).
+- Typed emits — `@tweet-load-success` and `@tweet-load-error` handler payloads are now fully typed.
+
+### Changed
+
+- `sideEffects: false` declared for better tree-shaking.
+
+### Internal
+
+- Added a weekly scheduled CI run for the live tests, an npm publish workflow with provenance, Dependabot config, issue/PR templates, and moved the tsconfig base to `@tsconfig/node22`.
+
+## [3.0.0] - 2026-07-12
 
 A hardening and modernization release. No breaking API changes — upgrading from 2.x is drop-in.
 
@@ -15,25 +31,21 @@ A hardening and modernization release. No breaking API changes — upgrading fro
 
 ### Added
 
-- The `error` slot now receives the error as a slot prop: `<template #error="{ error }">`.
-- Exposed `reload()` method to re-run tweet rendering (e.g. from a "Retry" button).
-- Typed emits — `@tweet-load-success` and `@tweet-load-error` handler payloads are now fully typed.
 - New type exports: `TweetTheme` and `TweetWidgetTheme`.
 
 ### Changed
 
 - SSR-safe: the component no longer touches `window` at setup time, so importing it in Nuxt/SSR apps doesn't crash (rendering remains client-side).
 - Vue peer dependency relaxed from `^3.5.29` to `^3.3.0`.
-- `sideEffects: false` declared for better tree-shaking.
 
 ### Internal
 
 - E2E suite rebuilt around a hybrid strategy: deterministic network-blocked tests plus a live smoke set that verifies rendered embeds (theme incl. `system`, lang, cards, width, conversation, dnt).
-- CI now type-checks and builds the library on every push, plus a weekly scheduled run of the live tests.
+- CI now type-checks and builds the library on every push.
 - Toolchain: Vite 8, TypeScript 6, vue-tsc 3.3, vite-plugin-dts 5, oxlint 1.73, Playwright 1.61.
 - Removed a duplicate type-generation step from the publish flow.
 
-## [2.4.0] - 2026-06
+## [2.4.0] - 2026-03-06
 
 - Added `theme: 'system'` — automatically matches the user's OS color scheme and re-renders when it changes.
 
