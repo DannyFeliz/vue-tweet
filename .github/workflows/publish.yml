@@ -26,6 +26,12 @@ jobs:
       - run: npm run lint
       - run: npm run type-check
       - run: npm run build
-      - run: npm publish --provenance --access public
+      - name: Publish to npm
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::warning::NPM_TOKEN secret is not configured; skipping npm publish."
+            exit 0
+          fi
+          npm publish --provenance --access public
