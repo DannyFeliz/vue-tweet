@@ -138,7 +138,7 @@ For detailed information about embedded tweet parameters, see the [Embedded Twee
 ### `tweet-load-error`
 
 - **Type:** `(error: Error) => void`
-- **Description:** Emitted when an error occurs while trying to load the tweet — invalid props, a tweet that doesn't exist, or a failure to load Twitter's `widgets.js` script itself (e.g. blocked by the network).
+- **Description:** Emitted when an error occurs while trying to load the tweet — invalid props, a tweet that doesn't exist or has been deleted/unavailable, or a failure to load Twitter's `widgets.js` script itself (e.g. blocked by the network).
 
 ## Slots
 

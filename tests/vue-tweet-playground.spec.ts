@@ -137,6 +137,7 @@ test.describe('Playground navigation (no network)', () => {
         { name: 'Invalid URL', expected: ['<script setup lang="ts">', 'const tweetRef =', 'function onTweetError', 'tweet-url="https://invalid-url"', '@tweet-load-error="onTweetError"', '<template #error="{ error }">'] },
         { name: 'Both ID and URL', expected: ['<script setup lang="ts">', 'const tweetRef =', 'function onTweetError', 'tweet-id="1753678159067881809"', `tweet-url="${defaultTweetUrl}"`, '<template #error="{ error }">'] },
         { name: 'Non-numeric ID', expected: ['<script setup lang="ts">', 'const tweetRef =', 'function onTweetError', 'tweet-id="not-a-number"', '<template #error="{ error }">'] },
+        { name: 'Deleted / Unavailable Tweet', expected: ['<script setup lang="ts">', 'const tweetRef =', 'function onTweetError', 'tweet-id="1756796936374378660"', '@tweet-load-error="onTweetError"', '<template #error="{ error }">'] },
         { name: 'URL with Query String', expected: ['<script setup lang="ts">', 'const tweetRef =', 'function onTweetError', `tweet-url="${defaultTweetUrl}?s=20&t=abc123"`, '<template #error="{ error }">'] },
       ],
       combined: [
@@ -316,6 +317,62 @@ test.describe('Loading and script-failure states (no network)', () => {
     await expect(item.locator('.custom-loading')).toBeHidden();
     expect(attempts).toBe(2);
   });
+
+  test('detects tombstone tweets whose createTweet promise never settles', async ({ page }) => {
+    await blockTwitterNetwork(page);
+    await page.route('**/widgets.js*', async (route) => {
+      await route.fulfill({
+        contentType: 'application/javascript',
+        body: `
+          window.twttr = {
+            ready: () => Promise.resolve({
+              widgets: {
+                createTweet: (tweetId, container) => {
+                  const wrapper = document.createElement('div');
+                  wrapper.className = 'twitter-tweet twitter-tweet-rendered';
+                  const iframe = document.createElement('iframe');
+                  if (tweetId === '1756796936374378660') {
+                    // Simulate Twitter's TweetTombstone bug: posts results + resize, never rendered
+                    iframe.srcdoc = '<script>' +
+                      'parent.postMessage({ "twttr.embed": { method: "twttr.private.results" } }, "*");' +
+                      'parent.postMessage({ "twttr.embed": { method: "twttr.private.resize", params: [{ height: 76 }] } }, "*");' +
+                      '</' + 'script>';
+                    wrapper.appendChild(iframe);
+                    container.appendChild(wrapper);
+                    return new Promise(() => {});
+                  }
+                  // Healthy tweet: posts results + resize + rendered, and another resize before resolving
+                  iframe.srcdoc = '<script>' +
+                    'parent.postMessage({ "twttr.embed": { method: "twttr.private.results" } }, "*");' +
+                    'parent.postMessage({ "twttr.embed": { method: "twttr.private.resize", params: [{ height: 400 }] } }, "*");' +
+                    'parent.postMessage({ "twttr.embed": { method: "twttr.private.rendered" } }, "*");' +
+                    'parent.postMessage({ "twttr.embed": { method: "twttr.private.resize", params: [{ height: 450 }] } }, "*");' +
+                    '</' + 'script>';
+                  wrapper.appendChild(iframe);
+                  container.appendChild(wrapper);
+                  return new Promise((resolve) => setTimeout(() => resolve(wrapper), 1200));
+                }
+              }
+            })
+          };
+        `,
+      });
+    });
+
+    await page.goto('/#errors');
+
+    const tombstone = card(page, 'Deleted / Unavailable Tweet');
+    await expect(tombstone.locator('.custom-error')).toContainText('Tweet is unavailable or has been deleted.');
+    await expect(tombstone.locator('.callback-status')).toHaveText('❌ Error: Tweet is unavailable or has been deleted.');
+    await expect(tombstone.locator('.custom-loading')).toBeHidden();
+    await expect(tombstone.locator('iframe')).toHaveCount(0);
+
+    // Ensure a healthy tweet that posts `rendered` does not falsely trigger tombstone detection
+    const healthy = card(page, 'URL with Query String');
+    await expect(healthy.locator('.callback-status')).toHaveText('✅ Loaded');
+    await expect(healthy.locator('.custom-error')).toBeHidden();
+    await expect(healthy.locator('iframe')).toHaveCount(1);
+  });
 });
 
 test.describe('Live Twitter embeds (network)', () => {
@@ -407,6 +464,16 @@ test.describe('Live Twitter embeds (network)', () => {
     const item = card(page, 'URL with Query String');
     await expect(item.frameLocator('iframe').locator('article').first()).toBeVisible({ timeout: LIVE_TIMEOUT });
     await expect(item.locator('.callback-status')).toHaveText('✅ Loaded', { timeout: LIVE_TIMEOUT });
+  });
+
+  test('detects a live tombstone tweet and emits tweet-load-error', async ({ page }) => {
+    await page.goto('/#errors');
+
+    const item = card(page, 'Deleted / Unavailable Tweet');
+    await expect(item.locator('.custom-error')).toContainText('Tweet is unavailable or has been deleted.', { timeout: LIVE_TIMEOUT });
+    await expect(item.locator('.callback-status')).toHaveText('❌ Error: Tweet is unavailable or has been deleted.', { timeout: LIVE_TIMEOUT });
+    await expect(item.locator('.custom-loading')).toBeHidden();
+    await expect(item.locator('iframe')).toHaveCount(0);
   });
 
   test('renders a tweet with combined props', async ({ page }) => {

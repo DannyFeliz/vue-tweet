@@ -450,11 +450,12 @@ const variations = computed((): Record<string, VariationConfig> => {
       meta: [
         { label: 'Props', value: 'tweet-id / tweet-url' },
       ],
-      description: "Bad IDs, malformed URLs, or passing both tweet-id and tweet-url fail right away before Twitter's script is even requested. Share links from X with query strings like ?s=20 are parsed and accepted as-is.",
+      description: "Bad IDs, malformed URLs, or passing both tweet-id and tweet-url fail right away before Twitter's script is even requested. Deleted or unavailable (tombstone) tweets also transition cleanly to the error state instead of hanging in loading. Share links from X with query strings like ?s=20 are parsed and accepted as-is.",
       tests: [
         { name: 'Invalid URL', props: { tweetUrl: 'https://invalid-url' }, hasCustomSlots: true, hasCallbacks: true },
         { name: 'Both ID and URL', props: { tweetId: '1753678159067881809', tweetUrl }, hasCustomSlots: true, hasCallbacks: true },
         { name: 'Non-numeric ID', props: { tweetId: 'not-a-number' }, hasCustomSlots: true, hasCallbacks: true },
+        { name: 'Deleted / Unavailable Tweet', props: { tweetId: '1756796936374378660' }, hasCustomSlots: true, hasCallbacks: true },
         { name: 'URL with Query String', props: { tweetUrl: `${tweetUrl}?s=20&t=abc123` }, hasCustomSlots: true, hasCallbacks: true },
       ]
     },
